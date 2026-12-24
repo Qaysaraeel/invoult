@@ -1,0 +1,75 @@
+import { expect } from '@playwright/test'
+import { test } from '../support/app-test'
+import { FAKE_PORT, TEST_PASSWORD } from '../support/test-ids'
+
+const SERVER = `http://127.0.0.1:${FAKE_PORT}`
+
+test('only an admin can open the superadmin page, and an admin sees nothing else', async ({ app: page, email }) => {
+  await page.goto('/settings')
+  await expect(page.getByText('Signed in')).toBeVisible()
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: 'Halaman tidak ditemukan.' })).toBeVisible()
+  await page.request.post(`${SERVER}/test/admin`, { data: { email } })
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page.getByRole('heading', { name: 'Ringkasan', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: /pesan$/ })).toHaveCount(30)
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL(/\/admin$/)
+  await page.getByRole('button', { name: 'Keluar' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('an admin gives an account a plan and credits, and finds it in the history', async ({ app: page, email }) => {
+  await page.request.post(`${SERVER}/test/admin`, { data: { email } })
+  await page.goto('/admin?tab=accounts')
+  await page.getByLabel('Cari akun').fill(email)
+  // Admins are not in the list, so a second account is needed.
+  await expect(page.getByText('Tidak ada akun yang cocok.')).toBeVisible()
+  const user = `user-${email}`
+  await page.request.post(`${SERVER}/auth/v1/token`, { data: { email: user, password: TEST_PASSWORD } })
+  await page.reload()
+  await page.getByLabel('Cari akun').fill(user)
+  const row = page.getByRole('row').filter({ hasText: user })
+  await expect(page.getByText('1 dari 1 akun')).toBeVisible()
+  await row.getByRole('button').click()
+  const panel = page.getByRole('dialog')
+  await expect(panel.getByText('Belum pernah membeli.')).toBeVisible()
+  await panel.getByRole('button', { name: 'Atur paket dan kredit' }).click()
+  await panel.getByLabel('Alasan').fill('Akun untuk juri')
+  await panel.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByText('Pilih paket atau isi jumlah kredit dulu.')).toBeVisible()
+  await panel.getByLabel('Paket').selectOption('student')
+  await panel.getByLabel('Tambah kredit isi ulang').fill('20')
+  await panel.getByRole('button', { name: 'Simpan' }).click()
+  // Back to the details, already up to date.
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Paket Pelajar, + 20 kredit isi ulang' })).toContainText('Akun untuk juri')
+  await page.keyboard.press('Escape')
+  await expect(row).toContainText('150 dari 150, + 20 isi ulang')
+  await page.getByLabel('Saring paket').selectOption('free')
+  await expect(row).toHaveCount(0)
+  await page.getByRole('button', { name: 'Riwayat' }).click()
+  await expect(page.getByRole('row').filter({ hasText: user })).toContainText('Akun untuk juri')
+})
+
+test('settings: name, folded sidebar, and a password that needs the old one', async ({ app: page, email }) => {
+  await page.request.post(`${SERVER}/test/admin`, { data: { email } })
+  await page.goto('/admin?tab=settings')
+  await page.getByRole('button', { name: 'Ubah nama' }).click()
+  await page.getByRole('textbox', { name: 'Nama' }).fill('Admin Invoult')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByRole('complementary').getByText('Admin Invoult')).toBeVisible()
+  await page.getByRole('button', { name: 'Ringkas sidebar' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Lebarkan sidebar' })).toBeVisible()
+  await expect(page.getByRole('complementary').getByText('Admin Invoult')).toBeHidden()
+  await page.getByRole('button', { name: 'Ganti kata sandi' }).click()
+  await page.getByLabel('Kata sandi lama').fill('bukan yang lama')
+  await page.getByLabel('Kata sandi baru', { exact: true }).fill('panjang-sekali-1')
+  await page.getByLabel('Ulangi kata sandi baru').fill('panjang-sekali-1')
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByText('Kata sandi lama salah.')).toBeVisible()
+  await page.getByLabel('Kata sandi lama').fill(TEST_PASSWORD)
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await expect(page.getByText('Kata sandi sudah diganti.')).toBeVisible()
+})

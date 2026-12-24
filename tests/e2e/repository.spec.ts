@@ -1,0 +1,156 @@
+import { expect, type Page } from '@playwright/test'
+import { signIn, test } from '../support/app-test'
+
+const tree = (page: Page) => page.locator('.tree')
+const toast = (page: Page, text: string) => expect(page.locator('.toast')).toHaveText(text)
+const node = (page: Page, name: string) => tree(page).getByTitle(name, { exact: true })
+const menu = async (page: Page, record: string, item: string) => {
+  await tree(page).getByLabel(`Actions for ${record}`).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+const signOut = async (page: Page) => {
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/login')
+}
+
+test('guards routes, rejects a wrong password, and returns to the requested page', async ({ page, email, id }) => {
+  await page.goto(`/folders/${id('f1')}`)
+  await expect(page).toHaveURL('/login')
+  await signIn(page, email, 'wrong')
+  await expect(page.getByRole('alert')).toHaveText('Email or password is incorrect.')
+  await signIn(page, email)
+  await expect(page).toHaveURL(`/folders/${id('f1')}`)
+})
+
+test('data and preferences survive signing out, and another user sees none of it', async ({ app: page, email, id }) => {
+  await page.goto('/innovations')
+  await page.getByLabel('List view').click()
+  await page.getByLabel('Toggle appearance').click()
+  await page.locator('.heading').getByRole('button', { name: 'New folder' }).click()
+  await page.getByLabel('Name').fill('Robotics')
+  await page.getByLabel('green color').check({ force: true })
+  await page.getByLabel('Folder emblem').selectOption('Code')
+  await page.getByRole('button', { name: 'Create folder' }).click()
+  await toast(page, 'Folder created.')
+  await expect(page.getByRole('heading', { name: 'Robotics' })).toBeVisible()
+  const url = page.url()
+
+  await signOut(page)
+  await signIn(page, `other-${email}`)
+  await page.goto(url)
+  await expect(page.getByText('Folder not found')).toBeVisible()
+  await page.goto(`/innovations/${id('p1')}`)
+  await expect(page.getByText('Innovation not found')).toBeVisible()
+  await expect(tree(page).locator('.tree-row')).toHaveCount(0)
+
+  await signOut(page)
+  await signIn(page, email)
+  await page.goto('/innovations')
+  await expect(page.locator('body')).toHaveClass(/dark/)
+  await expect(page.locator('.folder-list-row b')).toHaveText(['Digital Business', 'UI/UX Design', 'AI & Software', 'Animation', 'Robotics'])
+})
+
+test('creates an innovation in the open folder, edits it, and rejects a duplicate name', async ({ app: page, id }) => {
+  await page.goto(`/folders/${id('f2')}`)
+  await page.getByRole('button', { name: 'New innovation' }).click()
+  await page.getByLabel('Name').fill('loyalin')
+  await page.getByRole('button', { name: 'Create innovation' }).click()
+  await toast(page, 'An innovation with this name already exists.')
+  await page.getByLabel('Name').fill('Zeta')
+  await page.getByRole('button', { name: 'Create innovation' }).click()
+  await toast(page, 'Innovation created.')
+  await expect(page.getByLabel('Breadcrumbs')).toContainText('UI/UX Design')
+  await menu(page, 'Zeta', 'Edit innovation')
+  await page.getByLabel('Name').fill('Zeta Two')
+  await page.getByLabel('Status').selectOption('Active')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await toast(page, 'Innovation updated.')
+  await expect(page.locator('.detail-head')).toContainText('Zeta Two')
+  await page.goto('/innovations')
+  await expect(page.locator('tbody tr').first()).toContainText('Zeta Two')
+})
+
+test('moves, nests and deletes folders while keeping their contents', async ({ app: page }) => {
+  await menu(page, 'Digital Business', 'Move to…')
+  await page.getByLabel('Destination').selectOption({ label: 'Animation' })
+  await page.getByRole('button', { name: 'Move', exact: true }).click()
+  await toast(page, 'Moved to Animation.')
+  await node(page, 'Animation').click()
+  await expect(page.locator('.folder-card b').first()).toHaveText('Digital Business')
+  await menu(page, 'Animation', 'Delete folder')
+  await expect(page.getByRole('dialog')).toContainText('Its 1 subfolder and 1 innovation will be moved to the repository root.')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await toast(page, 'Folder deleted; contents preserved.')
+  await expect(page).toHaveURL('/innovations')
+  await expect(node(page, 'Digital Business')).toBeVisible()
+  await expect(node(page, 'Beon Animation Workflow')).toBeVisible()
+})
+
+test('deleting an innovation keeps its competition entry', async ({ app: page, id }) => {
+  await menu(page, 'Loyalin', 'Delete innovation')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await toast(page, 'Innovation deleted.')
+  await page.goto(`/competitions/${id('c1')}/entries/${id('e1')}`)
+  await expect(page.locator('.detail-head')).toContainText('VibeIT 2026 · Unlinked entry')
+  await expect(page.getByRole('heading', { name: 'Loyalin' })).toBeVisible()
+})
+
+test('reorders through the menu and switches back to manual order', async ({ app: page }) => {
+  await page.goto('/innovations')
+  await page.getByLabel('Sort repository').selectOption('name-asc')
+  await expect(page.locator('.folder-card b').first()).toHaveText('AI & Software')
+  await menu(page, 'UI/UX Design', 'Move earlier')
+  await toast(page, 'Item order updated.')
+  await expect(page.getByLabel('Sort repository')).toHaveValue('manual')
+  await expect(page.locator('.folder-card b').first()).toHaveText('UI/UX Design')
+})
+
+test('drag and drop moves records and refuses a cycle', async ({ app: page }) => {
+  // Tall enough that nothing scrolls between picking up and dropping.
+  await page.setViewportSize({ width: 1280, height: 1100 })
+  await page.goto('/innovations')
+  await page.getByRole('row', { name: 'Open Stiq' }).dragTo(page.getByRole('button', { name: /^Animation, / }))
+  await toast(page, 'Moved to Animation.')
+  await node(page, 'UI/UX Design').dragTo(node(page, 'Animation'))
+  await toast(page, 'Moved to Animation.')
+  await expect(page.getByRole('button', { name: 'Animation, 2 innovations · 1 folder' })).toBeVisible()
+  await node(page, 'Animation').dragTo(node(page, 'UI/UX Design'))
+  await expect(page.getByRole('button', { name: 'Animation, 2 innovations · 1 folder' })).toBeVisible()
+  await node(page, 'UI/UX Design').dragTo(tree(page).getByRole('button', { name: /All innovations/ }))
+  await toast(page, 'Moved to repository root.')
+})
+
+test('a failed save keeps the form; the next attempt works', async ({ app: page, context }) => {
+  await page.goto('/innovations')
+  await page.getByRole('button', { name: 'New innovation' }).click()
+  await page.getByLabel('Name').fill('Offline idea')
+  await context.route('**/rest/v1/innovations**', (r) => r.abort())
+  await page.getByRole('button', { name: 'Create innovation' }).click()
+  await toast(page, 'Could not reach the server. Your changes were not saved.')
+  await expect(page.getByLabel('Name')).toHaveValue('Offline idea')
+  await context.unroute('**/rest/v1/innovations**')
+  await page.getByRole('button', { name: 'Create innovation' }).click()
+  await toast(page, 'Innovation created.')
+})
+
+test('shows a banner while offline', async ({ app: page, context }) => {
+  await context.setOffline(true)
+  await expect(page.locator('.storage-warning')).toContainText('You are offline')
+  await context.setOffline(false)
+  await expect(page.locator('.storage-warning')).toHaveCount(0)
+})
+
+test('editing a record deleted elsewhere reports it', async ({ app: page, context, id }) => {
+  await page.goto(`/innovations/${id('p5')}`)
+  await page.getByLabel('Innovation actions').click()
+  await page.getByRole('menuitem', { name: 'Edit innovation' }).click()
+  const other = await context.newPage()
+  await other.goto('/dashboard')
+  await other.getByRole('button', { name: 'Expand AI & Software' }).click().catch(() => {})
+  await menu(other, 'Stiq', 'Delete innovation')
+  await other.getByRole('button', { name: 'Delete', exact: true }).click()
+  await toast(other, 'Innovation deleted.')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await toast(page, 'This item no longer exists.')
+})

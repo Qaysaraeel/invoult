@@ -1,0 +1,36 @@
+/* The login and registration pages: the form on one side, the drawing of the landing page on the other. */
+.auth{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:var(--panel);color:var(--ink);font-size:16px;line-height:1.5}
+.auth-side{display:flex;flex-direction:column;padding:28px clamp(20px,4vw,56px) 40px}
+.auth-brand{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;font-size:19px;font-weight:650;letter-spacing:-.04em;color:var(--ink);text-decoration:none}
+.auth-form{width:100%;max-width:380px;margin:auto}
+.auth-form h1{font-size:clamp(30px,3vw,40px);font-weight:600;line-height:1.1;letter-spacing:-.045em;overflow-wrap:anywhere}
+.auth-form h1+p{margin:10px 0 30px;color:var(--muted);overflow-wrap:anywhere}
+.auth-form .field{margin-bottom:18px;font-size:14px}
+.auth-form .field input{height:50px;margin-top:7px;padding:0 15px;border-radius:12px;font-size:16px}
+.auth-form .field input:focus-visible{outline:2px solid #7a61ea;outline-offset:1px;border-color:transparent}
+.auth-password{position:relative}.auth-password input{padding-right:104px!important}
+.auth-password button{position:absolute;right:5px;top:33px;height:40px;min-width:44px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer}.auth-password button:hover{color:var(--ink)}
+.auth-password small{display:block;margin-top:-10px;color:var(--muted);font-size:13px}
+.auth-form .gate-error{min-height:24px;margin:12px 0;color:#b03c3c;font-size:14px}body.dark .auth-form .gate-error{color:#f09a9a}
+.auth-submit{width:100%;height:52px;border:0;border-radius:12px;background:var(--ink);color:var(--panel);font:inherit;font-weight:600;cursor:pointer}.auth-submit:hover{opacity:.88}.auth-submit:disabled{opacity:.6;cursor:default}
+.auth-other{margin-top:22px;color:var(--muted);font-size:15px}.auth-other :is(a,button){padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.auth :is(a,button):focus-visible{outline:2px solid #7a61ea;outline-offset:3px}
+
+.auth-scene{position:relative;margin:12px;border-radius:32px;overflow:hidden;background:#5a3fd0;isolation:isolate}
+.auth-scene canvas{--ox:50%;position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.auth-scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.auth-title{font-weight:650;letter-spacing:-.03em}
+/* White on purple and on lavender would fade, so the mascot keeps its dark body on both. */
+.auth-mascot{color:#19191b}.auth-mascot .limb{fill:none;stroke:#2f2b45;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.auth-mascot{cursor:grab;touch-action:none}.auth-mascot.held{cursor:grabbing}.auth-folder{cursor:pointer}.auth-scene>svg{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.auth-eyes{fill:#fff;transform-origin:0 -42px}.auth-shut{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round}.auth-mascot:not(.shut) .auth-shut,.auth-mascot.shut .auth-eyes{display:none}
+@media(prefers-reduced-motion:no-preference){.auth-eyes{animation:auth-blink 4.8s infinite}.auth-body{animation:auth-breathe 3.4s ease-in-out infinite alternate}}
+@keyframes auth-blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.1)}}
+@keyframes auth-breathe{to{transform:translateY(-2.5px)}}
+
+@media(max-width:860px){
+  .auth{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .auth-side{padding:24px 20px 36px;grid-row:2}.auth-form{margin:0 auto;max-width:440px}
+  .auth-scene{height:clamp(190px,29svh,280px);margin:10px 10px 0;border-radius:26px}
+  .auth-brand{position:absolute;z-index:1;top:26px;left:28px;color:#fff}.joining .auth-brand{color:#19191b}
+  .auth-form h1+p{margin-bottom:22px}
+}

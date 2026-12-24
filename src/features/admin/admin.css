@@ -1,0 +1,50 @@
+/* The internal superadmin page. The frame, figures, sections and tables are those of the workspace. */
+.adm{--mark:#6549dd;height:100dvh;display:grid;grid-template-columns:238px minmax(0,1fr);overflow:hidden}body.dark .adm{--mark:#9883ee}
+.adm .brand{gap:11px}.adm-low{margin-top:auto}
+.adm-nav{display:grid;gap:3px;padding:16px 10px}.adm-nav button{display:flex;align-items:center;gap:11px;padding:10px;border-radius:7px;color:var(--muted);font-size:13px;font-weight:500;text-align:left;text-decoration:none}
+.adm-nav button:hover{background:var(--hover);color:var(--ink)}.adm-nav .on{background:var(--active);color:var(--ink);font-weight:600}
+.adm .profile>div:last-child{min-width:0}.adm .profile strong{overflow:hidden;text-overflow:ellipsis}.adm .profile .link{padding:2px 0 0;color:var(--muted);font-size:12px}
+.adm .stat small{font-size:12px}.adm .stat:hover .stat-num{color:inherit}.adm .stat-top,.adm .table th{font-size:12px}.adm .table,.adm .heading p,.adm-tools{font-size:13px}
+.adm-split{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:20px}.adm-split.even{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-split .section{display:flex;flex-direction:column}.adm-split .section-title{min-height:38px}.adm-panel{flex:1;padding:18px}
+.adm-days p{color:var(--muted);font-size:13px}.adm-days p b{color:var(--ink);font-size:18px;letter-spacing:-.02em}
+.adm-plot{position:relative;margin:26px 0 8px;border-top:1px dashed var(--line)}.adm-plot>span{position:absolute;right:0;top:-19px;color:var(--muted);font-size:11px}
+.adm-days ol{display:flex;height:150px;margin:0;padding:0;list-style:none;border-bottom:1px solid var(--line)}.adm-days li{flex:1;min-width:0}
+.adm-days button{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;padding:0 1px;border:0;background:none;cursor:default}
+.adm-days i{width:min(100%,22px);border-radius:4px 4px 0 0;background:var(--mark)}.adm-days ol:has(.on) button:not(.on) i{opacity:.4}
+.adm-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.adm-shares{display:grid;gap:20px;margin:0;padding:0;list-style:none;font-size:13px}.adm-shares li{display:grid;grid-template-columns:1fr auto;gap:9px}.adm-shares b{color:var(--ink);font-weight:600}.adm-shares span+span{color:var(--muted)}
+.adm-credit i,.adm-shares i{display:block;grid-column:1/-1;height:6px;border-radius:3px;background:var(--active);overflow:hidden}.adm-credit em,.adm-shares em{display:block;height:100%;border-radius:3px;background:var(--mark)}
+.adm-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.adm-tools .repo-search{width:250px;max-width:none;margin-left:auto}.adm-tools .repo-sort{max-width:none;font-size:13px}
+.adm-scroll{overflow-x:auto}.adm .table{font-variant-numeric:tabular-nums}.adm .table b,.adm .table td button:not(.item-action){font-weight:600}.adm .table td button:not(.item-action){padding:0;text-align:left}.adm .table td button:hover{text-decoration:underline}
+.adm-row{cursor:pointer}.adm-row:hover{background:var(--hover)}.adm-log td:nth-child(2),.adm-log td:nth-child(3){white-space:normal;min-width:170px}.adm-log td{vertical-align:top}
+@media(min-width:761px){.adm-log td:is(:first-child,:nth-child(4)){max-width:200px;overflow:hidden;text-overflow:ellipsis}.adm-log td button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}}
+.adm-who{display:flex;align-items:center;gap:11px;min-width:0}.adm-who>div:last-child{min-width:0}.adm-who small{display:block;margin-top:2px;font-size:12px;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.adm .adm-act{position:sticky;right:0;padding:6px 10px;background:var(--panel);text-align:right}.adm-act .item-action{width:36px;height:36px;opacity:1}.adm-more{margin-top:14px}
+:is(.dialog,.ws-drawer) .field+.settings-file-help{margin:-6px 0 16px}
+.adm .dash-compact-row strong{font-size:13px}.adm .dash-compact-row small{font-size:12px}.adm .dash-compact-row .pill{font-size:12px}.adm-none{color:var(--muted);font-size:13px}
+
+/* The panel on the right. It is outside .adm, so it names its own mark colour. */
+.adm~.ws-drawer-shade{--mark:#6549dd}body.dark .adm~.ws-drawer-shade{--mark:#9883ee}
+.adm-profile{display:flex;align-items:center;gap:13px;margin-bottom:20px}.adm-profile .avatar{width:44px;height:44px;font-size:17px}.adm-profile>div:nth-child(2){flex:1;min-width:0}
+.adm-profile strong{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.adm-profile small{display:block;margin-top:2px;font-size:13px;overflow-wrap:anywhere}
+.adm-credit p{display:flex;justify-content:space-between;margin-bottom:9px;color:var(--muted);font-size:13px}.adm-credit b{color:var(--ink);font-weight:600}
+.adm-facts{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;margin:22px 0 0;padding:18px 0;border-block:1px solid var(--line)}.adm-facts dt{color:var(--muted);font-size:12px}.adm-facts dd{margin:3px 0 0;font-size:13px;font-weight:550}
+.ws-drawer-body>h3{margin:22px 0 10px;font-size:14px}.ws-drawer .adm-days ol{height:84px}
+.adm-lines{margin:0;padding:0;list-style:none;font-size:13px}.adm-lines li{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;padding:10px 0;border-top:1px solid var(--line)}.adm-lines b{font-weight:550}.adm-lines small{margin-left:auto;font-size:12px}.adm-lines p{width:100%;color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.adm~.ws-drawer-shade .ws-drawer{animation:adm-in .2s ease-out}@keyframes adm-in{from{transform:translateX(24px);opacity:0}}}
+
+/* Folded: only the icons. A phone is always folded, see below. */
+.adm.narrow{grid-template-columns:60px minmax(0,1fr)}.adm.narrow .brand{justify-content:center;padding:0}.adm.narrow .brand>div:last-child:not(.mark),.adm.narrow .adm-nav span,.adm.narrow .profile strong{display:none}
+.adm.narrow .adm-nav{padding:14px 6px}.adm.narrow .adm-nav button{justify-content:center;height:40px;padding:0}.adm.narrow .side-bottom{padding:10px 8px}.adm.narrow .profile{flex-direction:column;gap:4px;padding:0}.adm.narrow .profile .link{font-size:11px}
+@media(max-width:1000px){.adm-split,.adm-split.even{grid-template-columns:minmax(0,1fr);gap:0}}
+/* The sidebar keeps only its icons, like the workspace on a phone. */
+@media(max-width:760px){
+  .adm,.adm.narrow{grid-template-columns:52px minmax(0,1fr)}.adm #topCollapse{display:none}.adm .brand{justify-content:center;padding:0}.adm .brand>div:last-child:not(.mark),.adm-nav span,.adm .profile strong{display:none}
+  .adm-nav{padding:14px 6px}.adm-nav button{justify-content:center;height:40px;padding:0}.adm .side-bottom{padding:10px 8px}.adm .profile{flex-direction:column;gap:4px;padding:0}.adm .profile .link{font-size:11px}
+  .adm .content{padding:22px 14px 40px}.adm .stats{grid-template-columns:1fr 1fr;row-gap:20px}.adm .stat:nth-child(odd){padding-left:0;border-left:0}
+  .adm-tools{flex-direction:column;align-items:stretch}.adm-tools .repo-search{width:100%}
+  /* Rows become cards, so nothing has to be scrolled sideways. */
+  .adm .table thead{display:none}.adm .table,.adm .table :is(tbody,tr){display:block}.adm .table tr{position:relative;padding:12px 14px}.adm .table tr+tr{border-top:1px solid var(--line)}
+  .adm .table td{display:flex;gap:5px;padding:5px 0;border:0;white-space:normal;text-align:right}.adm .table td::before{content:attr(data-label);margin-right:auto;color:var(--muted);text-align:left}
+  .adm .table td:first-child{padding:0 40px 8px 0;text-align:left}.adm .table td:is(:first-child,.adm-act)::before{content:none}.adm .table .adm-act{position:absolute;top:8px;right:6px;padding:0}
+}

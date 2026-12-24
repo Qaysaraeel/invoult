@@ -1,0 +1,2 @@
+/** Shown wherever the assistant can be turned on. */
+export const ASSISTANT_CONSENT = 'Reads text and images and prepares drafts for you to check. Your messages and images, including those you send to the Telegram bot, and competition, task and innovation data are sent to Groq. Every Monday the names, deadlines and priorities of your tasks and competitions are sent too, for a weekly summary. Files and section contents are not sent. The text of your chats is kept in your account until you delete it. Images are not kept.'

@@ -1,0 +1,13 @@
+project_id = "invoult"
+
+# The function checks the session itself, which also works with the newer signing keys.
+[functions.assistant]
+verify_jwt = false
+
+# Called by Telegram and by the daily schedule, which have no session. The function checks each caller itself.
+[functions.telegram]
+verify_jwt = false
+
+# Called by the weekly schedule, which has no session, and by signed-in owners. The function checks each caller itself.
+[functions.weekly]
+verify_jwt = false
