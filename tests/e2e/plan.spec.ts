@@ -60,6 +60,11 @@ test('credits are used, run out without losing the message, and are topped up', 
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(credits(page)).toHaveText('49 credits left')
   await expect(page.locator('.ai-out')).toHaveCount(0)
+  // Simulated payments cannot refill credits again and again.
+  await page.goto('/plan')
+  await page.locator('.setting-row').getByRole('button', { name: 'Top up' }).click()
+  await expect(page.getByRole('dialog')).toContainText('once per 30 days')
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Pay/ })).toHaveCount(0)
 })
 
 test('a plan opens its features at once and shows up in the history', async ({ app: page }) => {

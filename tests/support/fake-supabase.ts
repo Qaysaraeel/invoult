@@ -33,13 +33,14 @@ async function insert(tx: Transaction, table: string, rows: Record<string, unkno
 }
 
 const stored = new Map<string, { bytes: Buffer; type: string }>()
-const addObject = (tx: Transaction, path: string) => tx.query(`insert into storage.objects (bucket_id, name) values ('attachments', $1)`, [path])
+const addObject = (tx: Transaction, path: string, size: number) => tx.query(`insert into storage.objects (bucket_id, name, metadata) values ('attachments', $1, jsonb_build_object('size', $2::bigint))`, [path, size])
 const objectNames = async (tx: Transaction) => (await tx.query<{ name: string }>('select name from storage.objects')).rows.map((r) => r.name)
 
 /** Replaces the user's data with the prototype seed. */
 async function seed(db: PGlite, email: string, plan: string) {
   const user = await createUser(db, email)
   await db.query('delete from memberships where owner_id = $1', [user])
+  await db.query('delete from purchases where owner_id = $1', [user])
   if (plan !== 'free') await asUser(db, user, (tx) => tx.query('select buy_demo($1)', [plan]))
   const ids = <T extends object>(row: T) => Object.fromEntries(Object.entries(row).map(([k, v]) =>
     [k, (k === 'id' || k.endsWith('_id')) && v ? fixtureId(email, v as string) : v]))
@@ -65,7 +66,7 @@ async function seed(db: PGlite, email: string, plan: string) {
       if (!mime_type) continue
       const path = `${user}/${fixtureId(email, id)}`
       stored.set(path, { bytes: fixtureFiles[id]!, type: mime_type })
-      await addObject(tx, path)
+      await addObject(tx, path, fixtureFiles[id]!.length)
     }
   })
 }
@@ -86,7 +87,7 @@ async function storage(tx: Transaction, method: string, path: string, body: Buff
   if (method === 'POST' && !path.startsWith('object/sign/')) {
     const form = await new Response(new Uint8Array(body), { headers: { 'content-type': contentType } }).formData()
     const file = form.get('') as File
-    await addObject(tx, name)
+    await addObject(tx, name, file.size)
     stored.set(name, { bytes: Buffer.from(await file.arrayBuffer()), type: file.type })
     return { Id: name, Key: `attachments/${name}` }
   }
@@ -124,6 +125,8 @@ async function rest(tx: Transaction, method: string, path: string, url: URL, bod
 }
 
 const db = await createDb()
+// The tests share one database, so together they pass the daily limit of all accounts.
+await db.query('update demo_limits set ai_total = 1000000, bytes_total = 1000000000000')
 const SECRET_KEY = 'fake-secret-key'
 await db.query(`insert into vault.decrypted_secrets values ('reminder_secret', $1)`, [FAKE_REMINDER_SECRET])
 /** What the bot sent, oldest first, as it looks after edits. */

@@ -9,7 +9,8 @@ let bob: string
 let n = 0
 type Row = Record<string, unknown>
 
-beforeAll(async () => { db = await createDb() })
+// One database for all tests, so its own test lowers the daily limit of all accounts.
+beforeAll(async () => { db = await createDb(); await db.query('update demo_limits set ai_total = 100000') })
 beforeEach(async () => {
   n += 1
   alice = await createUser(db, `alice${n}@example.test`)
@@ -61,14 +62,14 @@ describe('isolation between owners', () => {
   it('hides and protects every table', async () => {
     await fill(alice)
     const tables = (await db.query<{ tablename: string }>(`select tablename from pg_tables where schemaname = 'public'`)).rows
-    expect(tables).toHaveLength(27)
+    expect(tables).toHaveLength(28)
     for (const { tablename: t } of tables) {
       if (t === 'plans') {
         await expect(sql(alice, 'update plans set price = 0')).rejects.toThrow(/permission denied/)
         await expect(sql(null, 'update plans set price = 0')).rejects.toThrow(/permission denied/)
         continue
       }
-      if (t === 'admins' || t === 'admin_log') {
+      if (t === 'admins' || t === 'admin_log' || t === 'demo_limits') {
         for (const user of [alice, null]) for (const query of [`select 1 from ${t}`, `delete from ${t}`]) await expect(sql(user, query), t).rejects.toThrow(/permission denied/)
         await expect(sql(alice, 'insert into admins values ($1)', [alice])).rejects.toThrow(/permission denied/)
         continue
@@ -116,6 +117,24 @@ describe('isolation between owners', () => {
     await expect(sql(bob, `select swap_position('folders', $1, $2)`, [mine, a.folder])).rejects.toThrow(/no longer exists/)
     await expect(sql(bob, 'select link_entries(array[$1]::uuid[], array[$2]::uuid[])', [a.competition, a.innovation])).rejects.toThrow()
     await expect(sql(null, 'select delete_folder($1)', [a.folder])).rejects.toThrow(/permission denied/)
+  })
+
+  it('refuses new and replaced files when the account or the project is full', async () => {
+    const MB = 1024 * 1024
+    const add = (user: string, name: string, size: number) => sql(user, `insert into storage.objects (bucket_id, name, metadata) values ('attachments', $1, $2)`, [`${user}/${name}`, { size }])
+    const replace = () => sql(alice, `update storage.objects set metadata = $1 where name = $2 returning 1`, [{ size: 20 * MB }, `${alice}/a`])
+    await add(alice, 'a', 1)
+    expect(await replace()).toHaveLength(1)
+    await add(alice, 'b', 40 * MB)
+    await expect(add(alice, 'c', 1)).rejects.toThrow(/row-level security/)
+    await expect(replace()).rejects.toThrow(/row-level security/)
+    await add(bob, 'a', 1)
+    await db.query('update demo_limits set bytes_total = $1', [MB])
+    await expect(add(bob, 'b', 1)).rejects.toThrow(/row-level security/)
+    expect(await sql(alice, 'delete from storage.objects returning 1')).toHaveLength(2)
+    await add(bob, 'b', 1)
+    await db.query('delete from storage.objects')
+    await db.query('update demo_limits set bytes_total = default')
   })
 
   it('isolates storage objects by the first path segment', async () => {
@@ -370,7 +389,7 @@ describe('plans and credits', () => {
     expect(await pay(alice, true)).toEqual({ problem: 'credits' })
     expect(await one(alice, 'select requests from ai_usage')).toEqual(before)
     expect(await Promise.all([pay(alice), pay(alice)])).toEqual([{ owner: alice, credits: 1, extra: 0 }, { problem: 'credits' }])
-    await db.query('update ai_usage set requests = 50 where owner_id = $1', [alice])
+    await db.query('update ai_usage set requests = 20 where owner_id = $1', [alice])
     await set(alice, 'credits = 5')
     expect(await pay(alice)).toEqual({ problem: 'limit' })
     expect(await plan(alice)).toMatchObject({ credits: 5 })
@@ -392,6 +411,27 @@ describe('plans and credits', () => {
     expect(Math.round((Date.parse(after.period_end) - Date.now()) / 86_400_000)).toBe(25)
     await pay(alice)
     expect(await plan(alice)).toMatchObject({ credits: 29, period_end: after.period_end })
+  })
+
+  it('lets each plan and the top-up be chosen once per 30 days', async () => {
+    for (const item of ['topup', 'student', 'ambis']) await buy(alice, item)
+    for (const item of ['topup', 'student']) await expect(buy(alice, item), item).rejects.toThrow('demo_bought')
+    expect(await plan(alice)).toMatchObject({ plan: 'ambis', credits: 400, extra: 50 })
+    await buy(bob, 'topup')
+    await db.query(`update purchases set created_at = now() - interval '31 days' where owner_id = $1`, [alice])
+    await buy(alice, 'topup')
+    expect(await plan(alice)).toMatchObject({ extra: 100 })
+  })
+
+  it('stops the AI for everyone at the shared daily limit, without taking credits', async () => {
+    await pay(alice)
+    const used = (await db.query<{ n: number }>('select sum(requests)::int n from ai_usage where day = (now() at time zone $1)::date', ['Asia/Jakarta'])).rows[0]!.n
+    await db.query('update demo_limits set ai_total = $1', [used + 1])
+    try {
+      expect(await pay(bob)).toMatchObject({ credits: 1 })
+      for (const user of [alice, bob]) expect(await pay(user)).toEqual({ problem: 'limit' })
+      expect(await plan(bob)).toMatchObject({ credits: 29 })
+    } finally { await db.query('update demo_limits set ai_total = 100000') }
   })
 
   it('hides old chats on the free plan and shows them again after an upgrade', async () => {
@@ -462,7 +502,7 @@ describe('recording through Telegram', () => {
     await sql(alice, 'update profiles set prefs = $1', [{}])
     expect(await start(hers, 2)).toEqual({ problem: 'off' })
     await sql(alice, 'update profiles set prefs = $1', [{ assistant: true }])
-    await db.query('update ai_usage set requests = 50 where owner_id = $1', [alice])
+    await db.query('update ai_usage set requests = 20 where owner_id = $1', [alice])
     expect(await start(hers, 3)).toEqual({ problem: 'limit' })
     await expect(start(1)).rejects.toThrow('unlinked')
   })
@@ -767,7 +807,7 @@ describe('assistant drafts', () => {
 
   it('stops counting at the daily limit and is off until the owner turns it on', async () => {
     const start = async () => (await one(alice, 'select start_ai_request() ok'))!.ok
-    for (let i = 0; i < 50; i += 1) expect(await start()).toBe(true)
+    for (let i = 0; i < 20; i += 1) expect(await start()).toBe(true)
     expect(await start()).toBe(false)
     const enabled = async () => ((await one(alice, 'select assistant_context() x'))!.x as Row).enabled
     expect(await enabled()).toBe(false)

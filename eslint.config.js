@@ -2,7 +2,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['.vercel', 'dist', 'test-results', 'playwright-report'] },
+  { ignores: ['.vercel', 'video', 'dist', 'test-results', 'playwright-report'] },
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
   // Playwright fixtures call a function named "use".

@@ -93,6 +93,8 @@ Semua nama, lomba, penyelenggara, dan angka pada gambar adalah data contoh.
 | Asisten AI dan pemakaian kredit | Reset password lewat email |
 | Bot Telegram dan ringkasan mingguan | Kolaborasi beberapa akun dalam satu ruang kerja |
 
+Karena semua akun berbagi kuota gratis, demo ini dibatasi: 20 permintaan AI per akun dan 80 untuk semua akun per hari, setiap paket dan isi ulang sekali per 30 hari, serta sekitar 50 MB file per akun dan 800 MB untuk semua akun. Ringkasan mingguan otomatis tidak ikut dihitung. Angkanya bisa diubah di tabel `demo_limits`.
+
 ## Arsitektur
 
 ```mermaid

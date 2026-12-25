@@ -46,7 +46,7 @@ export function InnovationFiles({ innovationId }: { innovationId: string }) {
   )
 }
 
-export const FilesInfo = () => <p className="ws-files-info">{t('Up to 20 MB per file. External links are not downloaded.')}</p>
+export const FilesInfo = () => <p className="ws-files-info">{t('Up to 20 MB per file and about 50 MB per account. External links are not downloaded.')}</p>
 
 /** Body of a Files or Gallery section. */
 export function FileSectionBody({ section }: { section: FileSection }) {

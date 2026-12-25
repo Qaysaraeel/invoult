@@ -79,6 +79,9 @@ export function errorMessage({ code, message }: DbError) {
   if (message.includes('innovations_name_key')) return t('An innovation with this name already exists.')
   if (message.includes('competition_entries_owner_id_competition')) return t('This innovation is already linked to the competition.')
   if (/achievements_(competition|entry)_result_key/.test(message)) return t('This competition result is already recorded.')
+  if (message === 'demo_bought') return t('In this demo, each plan and top-up can be chosen once per 30 days.')
+  // Only the storage limit can cause this: the app never writes for another account.
+  if (message.includes('row-level security')) return t('There is no storage room left. Delete files you no longer need, or add a link instead.')
   if (message === 'draft_stale') return t('The deadline changed after this draft was opened. Check it again, then save.')
   if (code === 'PGRST116' || message === 'This item no longer exists.') return t('This item no longer exists.')
   if (code === '23503') return /(parent|folder)_id_fkey/.test(message) ? t('Destination folder no longer exists.') : t('This item no longer exists.')
@@ -220,7 +223,7 @@ export function createRepository(client: SupabaseClient, userId: string, refresh
       const pathOf = (id: string) => `${userId}/${id}`
       const uploads = [...files].map(([id, file]): [string, Blob] => [pathOf(id), file])
       const added = uploads.map(([path]) => path)
-      const unchanged = (e: DbError) => ({ error: /fetch|network|load failed/i.test(e.message)
+      const unchanged = (e: DbError) => ({ error: e.message.includes('row-level security') ? errorMessage(e) : /fetch|network|load failed/i.test(e.message)
         ? t('Could not reach the server. Your workspace was not changed.') : t('This data could not be saved. Your workspace was not changed.') })
       let old: string[]
       try {

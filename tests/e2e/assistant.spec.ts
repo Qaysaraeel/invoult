@@ -196,10 +196,10 @@ test('the endpoint refuses visitors, accounts that did not turn it on, and too m
   expect(await ask(data)).toEqual({ problem: 'off' })
   await turnOn(page)
   for (const bad of [{}, { message: ' ', chat: null }, { message: 'x'.repeat(10_001), chat: null }, { message: 'x', chat: 'x' }, { message: 'x' }, { message: 'x', chat: null, image: 5 }]) expect(await ask(bad)).toEqual({ problem: 'invalid' })
-  for (let i = 0; i < 50; i += 1) expect(await ask(data)).toHaveProperty('reply')
+  for (let i = 0; i < 20; i += 1) expect(await ask(data)).toHaveProperty('reply')
   expect(await ask(data)).toEqual({ problem: 'limit' })
   await say(page, 'hi')
-  await expect(page.locator('.ai-problem')).toContainText('limit of 50 messages')
+  await expect(page.locator('.ai-problem')).toContainText('reached today’s limit')
 })
 
 test('drafts stay with their owner', async ({ app: page, email }) => {

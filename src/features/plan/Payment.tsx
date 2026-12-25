@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon'
 import { errorMessage } from '../../data/repository'
 import { t, type TextKey } from '../../lib/language'
 import { supabase } from '../../lib/supabase'
-import { dayOf, PLAN_NAMES, rupiah, usePlan, type Plan } from './plan'
+import { dayOf, PLAN_NAMES, rupiah, usePlan, usePurchases, type Plan } from './plan'
 
 type Method = 'qris' | 'va' | 'wallet'
 const METHODS: [Method, TextKey, TextKey][] = [
@@ -17,6 +17,8 @@ export function Payment({ item, back, backLabel, done, doneLabel, onPaid }: {
 }) {
   const client = useQueryClient()
   const mine = usePlan()
+  const [opened] = useState(() => Date.now())
+  const bought = usePurchases().data?.find((p) => p.plan_id === item.id && opened - Date.parse(p.created_at) < 30 * 86_400_000)
   const [method, setMethod] = useState<Method>('qris')
   const [step, setStep] = useState<'method' | 'pay' | 'checking' | 'done'>('method')
   const [error, setError] = useState('')
@@ -45,6 +47,13 @@ export function Payment({ item, back, backLabel, done, doneLabel, onPaid }: {
       </dl>
       <p className="pay-note">{t('Demo mode: no money is charged.')}</p>
       <div className="pay-actions"><button type="button" className="btn primary" onClick={done}>{doneLabel}</button></div>
+    </div>
+  )
+  // The server refuses it too.
+  if (bought && step === 'method') return (
+    <div className="pay">
+      <p>{t('You chose this on {date}. In this demo, each plan and top-up can be chosen once per 30 days.', { date: dayOf(bought.created_at) })}</p>
+      <div className="pay-actions"><button type="button" className="btn" onClick={back}>{backLabel}</button></div>
     </div>
   )
   return (

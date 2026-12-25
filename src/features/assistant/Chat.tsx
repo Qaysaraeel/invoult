@@ -19,7 +19,7 @@ import { Mascot } from './Mascot'
 
 const PROBLEMS: Record<Exclude<Problem, 'credits'>, TextKey> = {
   off: 'The assistant is off. Turn it on in Settings.',
-  limit: 'You reached today’s limit of 50 messages. Try again tomorrow.',
+  limit: 'You reached today’s limit. Try again tomorrow.',
   busy: 'The assistant is busy. Try again in a moment.',
   failed: 'The assistant could not process this message. Try again.',
   invalid: 'This message is too long or empty.',
